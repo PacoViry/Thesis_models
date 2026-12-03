@@ -38,9 +38,10 @@ def compute_fleet_composition(initial_fleet, deliveries, obs_sizes, traffic_q,
                              taux_utilisation_usuel=1, period_duration=1,
                              precision=1e-6):
 
-    n_y = deliveries.shape[0]
+    first_it = True
     tot_obs = traffic_q[:, :].sum(axis=1)
     y_s = initial_fleet.shape[0] - deliveries.shape[0]
+    n_y = deliveries.shape[0]
 
     fleet_pot_t = initial_fleet.copy()
     x_eq = 1
@@ -48,31 +49,45 @@ def compute_fleet_composition(initial_fleet, deliveries, obs_sizes, traffic_q,
     vol_obs = []
     vol_act = []
 
-    age_array = np.concatenate([np.arange(y_s), y_s + period_duration * np.arange(n_y)])
+    age_array = np.concatenate([np.arange(y_s), y_s-1 +0.5 + period_duration/2+ period_duration * np.arange(n_y)])
 
     print(f'Computing fleet composition, {n_y} periods:', end=' ')
-    for t in range(n_y):
+    for t in range(n_y+1):
         print(f'{int(1000*t/n_y+0.5)/10}%', end=' ')
-
-        fleet_pot_t[-(n_y - t), :] += deliveries[t, :]
-
-        fleet_obs_t = (
-            fleet_pot_t * obs_sizes[None, :] * taux_utilisation_usuel *
-            np.exp(aging_activity_coeff * (-y_s  - t * period_duration + age_array))[:, None]
-        )
+        if first_it:
+            fleet_obs_t = (
+                    fleet_pot_t * obs_sizes[None, :] * taux_utilisation_usuel *
+                    np.exp(aging_activity_coeff * (-y_s + 1+age_array))[:, None]
+            )
+        else:
+            fleet_pot_t[-(n_y - t+1), :] += deliveries[t - 1, :]
+            fleet_obs_t = (
+                    fleet_pot_t * obs_sizes[None, :] * taux_utilisation_usuel *
+                    np.exp(aging_activity_coeff * (-y_s +0.5+ period_duration / 2 - t * period_duration + age_array))[:, None]
+            )
+        fleet_obs_t[-(n_y - t+1), :] =fleet_obs_t[-(n_y - t+1), :]/2
+        # print(fleet_obs_t.sum().sum(),tot_obs[t])
         fleet_obs_act_t, x_eq = fleet_content_modelling.fleet_content(
             0, x_eq, fleet_obs_t, retirement_propensions,
             tot_obs[t], epsilon=precision, first=True
         )
+
         if x_eq < 1e-30:
             x_eq = x_eq ** (1 / 8)
             retirement_propensions = retirement_propensions - 3 * np.log(2)
 
-        fleet_real_seats_t = (
-            fleet_obs_act_t / taux_utilisation_usuel *
-            np.exp(-aging_activity_coeff * (-y_s + 1 - t * period_duration + age_array))[:, None]
-        )
-
+        if first_it:
+            fleet_real_seats_t = (
+                fleet_obs_act_t / taux_utilisation_usuel *
+                np.exp(-aging_activity_coeff * (-y_s + 1 + age_array))[:, None]
+            )
+            first_it = False
+        else:
+            fleet_real_seats_t = (
+                    fleet_obs_act_t / taux_utilisation_usuel *
+                    np.exp(-aging_activity_coeff * (-y_s + 0.5+period_duration/2 - t * period_duration + age_array))[:, None]
+            )
+        fleet_real_seats_t[-(n_y - t+1), :] =2*fleet_real_seats_t[-(n_y - t+1), :]
         vol_obs.append(fleet_real_seats_t)
         vol_act.append(fleet_obs_act_t)
 
@@ -173,7 +188,7 @@ def observe_scenario(alphas, betas,ranges, omegas, types_names, traffic_structur
                         add_period=add_period, types_names=types_names,obs_sizes=obs_sizes,
                          video_name=save_name+'_'+observation, format_v='video', color_mix=vis_ref.colors_26,
                          market='Aircraft Type', observation=observation, dist_limits=(4.9e2, 1.9e4),smooth_param=smooth_param,
-                         capac_limits=(1.9e4, 6e6), frame_s=4, period_ref=period_ref,period_duration=period_duration,
+                         capac_limits=(1.9e4, 6e6), frame_s=16, period_ref=period_ref,period_duration=period_duration,
                          dic_fuel = dic_fuel, vals_fuel = vals_fuel, reso=reso,label_size_param = label_size_param,
                          distance_correction_factor=distance_correction_factor)
     return None
@@ -227,9 +242,8 @@ def dynamic_pred_vis(traff_structures, alphas, betas, ranges, omegas, periods, o
                      video_name = 'test_video_market', format_v = 'gif', color_mix = vis_ref.colors_26,
                      market = 'Aircraft Type',observation = 'Av_ac_seats', dist_limits = (4e2, 1.9e4), capac_limits = (9e3, 5e6),
                      frame_s = 2, period_ref = None, n_market = 33,reso = 400, smooth_param = 0.05,
-                     period_duration = 1,label_size_param = 1,dic_fuel = None, vals_fuel = None,
-                         distance_correction_factor=1):
-    name_periods = periods
+                     period_duration = 1,label_size_param = 1,dic_fuel = None, vals_fuel = None, distance_correction_factor=1):
+    name_periods = (np.array(periods)*period_duration).astype(int)
     if types_names is None:
        types_names = list(range(omegas.shape[2]))
     if period_ref is None:
@@ -353,7 +367,7 @@ def dynamic_pred_vis(traff_structures, alphas, betas, ranges, omegas, periods, o
               loc='upper left', borderaxespad=0., ncol=3)
 
     plt.xlim(x.min(), x.max())
-    plt.ylim(0, 1.1 * top.max())
+    plt.ylim(0, 1.02 * top.max())
     plt.xlabel('Years', fontsize = 13)
     if observation == 'Av_ac_seats':
         plt.ylabel('Aircraft activity', fontsize = 13)
@@ -388,8 +402,8 @@ def dynamic_pred_vis(traff_structures, alphas, betas, ranges, omegas, periods, o
                                               smooth_x, smooth_y)
     traff_matrix = traff_matrix.transpose()
     ask_max = traff_matrix.max()
-    traff_x_max = traff_matrix.sum(axis = 0).max()*1.05
-    traff_y_max = traff_matrix.sum(axis=1).max()*1.2
+    traff_x_max = traff_matrix.sum(axis = 0).max()*1.02
+    traff_y_max = traff_matrix.sum(axis=1).max()*1.02
     #nettoyage des images existantes
     for filename in os.listdir('figures/video_storage/'):
         if filename.endswith(".png"):

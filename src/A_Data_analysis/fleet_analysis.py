@@ -420,7 +420,7 @@ def visu_deliveries_array(deliveries, obs_sizes, obs_names, period_duration, n_m
     obs_names = [obs_names[i] for i in ordered_indices]
     n_bars = deliveries.shape[0]
     p_categories = deliveries.shape[1]
-    x = np.arange(n_bars) * period_duration + 2026
+    x = np.arange(n_bars) * period_duration + 2025
     bottom = np.zeros(n_bars)
     top = np.zeros(n_bars)
     fig, ax = plt.subplots(figsize=(10, 5.5))
@@ -771,7 +771,7 @@ def historic_retirement_age(fleet_db, y_min=2000, y_max=2024):
     return None
 
 
-def visu_fleet_array(vol_obs, obs_names, obs_name, color_mix=colors_26, title='fleet_ev_test'):
+def visu_fleet_array(vol_obs, obs_names, obs_name, color_mix=colors_26, title='fleet_ev_test',period_duration =1):
     """Stacked-area evolution of a per-type 2D volume array (T, M)."""
     totals = vol_obs.sum(axis=0)
     top_k = min(48, vol_obs.shape[1])
@@ -796,7 +796,7 @@ def visu_fleet_array(vol_obs, obs_names, obs_name, color_mix=colors_26, title='f
     n_bars = vol_obs.shape[0]
     p_categories = vol_obs.shape[1]
 
-    x = np.arange(n_bars) + 2025
+    x = np.arange(n_bars)*period_duration + 2025
     bottom = np.zeros(n_bars)
     top = np.zeros(n_bars)
     fig, ax = plt.subplots(figsize=(10, 4.5))
@@ -857,13 +857,15 @@ def visu_fleet_array(vol_obs, obs_names, obs_name, color_mix=colors_26, title='f
     plt.show()
     return None
 
-def visu_retirement_age(vol_obs, obs_names, color_mix=colors_26, title = 'test',y_ref=2026):
+def visu_retirement_age(vol_obs, obs_names, color_mix=colors_26, title = 'test',y_ref=2025, period_duration=1):
     """Average retirement age (and operating age) per type from a 3D array (T, A, M)."""
     totals = np.max(vol_obs.sum(axis=1), axis = 0)-vol_obs.sum(1)[-1]
     top_k = min(25, vol_obs.shape[2])
     top_indices = np.argsort(-totals)[:top_k]
 
-    t = np.arange(vol_obs.shape[0])
+    n_periods = vol_obs.shape[0] - 1
+    n_past = vol_obs.shape[1] - n_periods
+    t = np.concatenate((np.array([-0.5]),np.arange(n_periods)*period_duration+period_duration/2))
     mean_date = {}
     for m in top_indices:
         if totals[m] > 0:
@@ -877,20 +879,20 @@ def visu_retirement_age(vol_obs, obs_names, color_mix=colors_26, title = 'test',
     rank2 = {m: k for k, m in enumerate(types_sorted)}
     ordered_indices = sorted(rank2.keys(), key=lambda i: rank2[i])
 
-    ages_y = np.arange(vol_obs.shape[1])
-    ages_t = np.arange(vol_obs.shape[0])[:-1]
-    ages_t_y = ages_t[:, None] - ages_y[None, :] + vol_obs.shape[1] - vol_obs.shape[0]
+    ages_y = np.concatenate([np.arange(n_past), n_past - 0.5 +period_duration/2+ period_duration * np.arange(n_periods)])
+    ages_t = np.concatenate((np.array([0]),np.arange(n_periods)*period_duration+period_duration/2+0.5))
+    ages_t_y = ages_t[:, None] - ages_y[None, :] + n_past-1
 
     vol_obs = vol_obs[:, :, ordered_indices]
     obs_names = [obs_names[i] for i in ordered_indices]
     retirements_seats_volumes_ini = -np.diff(vol_obs, axis=0)
     retirements_seats_volumes_ini[vol_obs[:-1] == 0] = 0
 
-    n_years = (retirements_seats_volumes_ini * ages_t_y[:, :, None]).sum(axis=1)
+    n_years = (retirements_seats_volumes_ini * ages_t_y[1:, :, None]).sum(axis=1)
     volumes = retirements_seats_volumes_ini.sum(axis=1)
 
-    x = t[:-1] + y_ref
-    fig, ax = plt.subplots(figsize=(10, 5.5))
+    x = t + y_ref
+    fig, ax = plt.subplots(figsize=(9.5, 5.5))
     ax.grid(axis="y", color="grey", linestyle="--")
     for ac in range(len(obs_names)):
         y = np.divide(
@@ -900,7 +902,7 @@ def visu_retirement_age(vol_obs, obs_names, color_mix=colors_26, title = 'test',
             where=volumes[:, ac] != 0,
         )
         mask = (
-            np.isfinite(x)
+            np.isfinite(x[1:])
             & np.isfinite(y)
             & (retirements_seats_volumes_ini[:, :, ac].sum(axis=1) > 500)
         )
@@ -908,10 +910,10 @@ def visu_retirement_age(vol_obs, obs_names, color_mix=colors_26, title = 'test',
         if not np.any(mask):
             continue
         if ac < 20:
-            ax.plot(x, y, "-", color=color_mix[ac], markersize=2, label=obs_names[ac], linewidth=1.5)
+            ax.plot(x[1:], y, "-", color=color_mix[ac], markersize=2*period_duration, label=obs_names[ac], linewidth=1.5)
         else:
             ax.plot(
-                x,
+                x[1:],
                 y,
                 "--",
                 color='0.4',
@@ -925,24 +927,24 @@ def visu_retirement_age(vol_obs, obs_names, color_mix=colors_26, title = 'test',
         where=volumes.sum(axis=1) != 0,
     )
     mask = (
-        np.isfinite(x) & np.isfinite(y_agg) & (retirements_seats_volumes_ini.sum(axis=(1, 2)) > 500)
+        np.isfinite(x[1:]) & np.isfinite(y_agg) & (retirements_seats_volumes_ini.sum(axis=(1, 2)) > 500)
     )
     y_agg[~mask] = np.nan
-    ax.plot(x, y_agg, "x-", color="black", markersize=10, label="avg ret age", linewidth=3)
+    ax.plot(x[1:], y_agg, "x-", color="black", markersize=10*period_duration, label="avg ret age", linewidth=3)
 
-    operating_years = (vol_obs[:-1, :, :] * ages_t_y[:, :, None]).sum(axis=(1, 2))
-    operating_volumes = vol_obs[:-1, :, :].sum(axis=(1, 2))
+    operating_years = (vol_obs[:, :, :] * ages_t_y[:, :, None]).sum(axis=(1, 2))
+    operating_volumes = vol_obs[:, :, :].sum(axis=(1, 2))
     ax.plot(
         x,
         operating_years / operating_volumes,
         "x-",
         color=(1, 0, 1),
-        markersize=10,
+        markersize=10*period_duration,
         label="avg op age",
         linewidth=3,
     )
 
-    plt.xlim(xmin=y_ref, xmax=y_ref + vol_obs.shape[0]-2)
+    plt.xlim(xmin=y_ref-0.5, xmax=y_ref + n_periods*period_duration)
     plt.ylim((0,40))
     plt.xlabel("Years")
     plt.ylabel("Average retirement age")
@@ -953,7 +955,7 @@ def visu_retirement_age(vol_obs, obs_names, color_mix=colors_26, title = 'test',
     return None
 
 
-def visu_deliveries_retirements_combined(deliveries, vol_obs, obs_sizes, obs_names, period_duration, n_market,
+def visu_deliveries_retirements_combined(vol_obs, obs_names, period_duration, n_market,
                                          graph_name='ex', color_mix=colors_26):
     """
     Superpose les livraisons (positives) et les retraits (négatifs) autour de l'axe 0.
@@ -968,15 +970,19 @@ def visu_deliveries_retirements_combined(deliveries, vol_obs, obs_sizes, obs_nam
     - graph_name: nom pour la sauvegarde
     - color_mix: palette de couleurs
     """
-
+    vol_obs_r = vol_obs.copy()
+    for t in range(vol_obs.shape[0]):
+        vol_obs_r[t][t - vol_obs_r.shape[0]] = vol_obs_r[t][t - vol_obs_r.shape[0]] / 2
+    eff_deliveries = np.diff(vol_obs_r, axis=0)
+    eff_deliveries[eff_deliveries < 0] = 0
+    deliveries_seats = eff_deliveries.sum(axis=1)
     # --- Traitement des livraisons ---
-    T_del = deliveries.shape[0]
-    M = deliveries.shape[1]
-    deliveries_seats = deliveries * obs_sizes[None, :]
+    T_del = deliveries_seats.shape[0]
+    M = deliveries_seats.shape[1]
 
     # --- Traitement des retraits (similaire à visu_retirements_array) ---
     # Agrégation sur les années de production pour obtenir (T, M)
-    vol_obs_aggregated = vol_obs.sum(axis=1)  # (T, A, M) -> (T, M)
+    vol_obs_aggregated = vol_obs_r.sum(axis=1)  # (T, A, M) -> (T, M)
 
     vol_obs_p = np.maximum.accumulate(vol_obs_aggregated[::-1, :], axis=0)[::-1, :]
     retirement_seats_volumes = -np.diff(vol_obs_p, axis=0)
@@ -1104,8 +1110,8 @@ def visu_deliveries_retirements_combined(deliveries, vol_obs, obs_sizes, obs_nam
               loc='upper left', borderaxespad=0., ncol=2)
     y_max = top_pos.max()
     y_min = top_neg.min()
-    plt.text(2040,0.9*y_max, 'Aircraft deliveries', color = 'green', fontsize = 15)
-    plt.text(2040,0.8*y_min, 'Aircraft retirements', color = 'blue', fontsize = 15)
+    plt.text(2040,0.91*y_max, 'Effective aircraft deliveries', color = 'green', fontsize = 15)
+    plt.text(2040,0.91*y_min, 'Aircraft retirements', color = 'blue', fontsize = 15)
 
     plt.xlim(x.min(), x.max())
     plt.ylim(1.05 * y_min, 1.05 * y_max)
