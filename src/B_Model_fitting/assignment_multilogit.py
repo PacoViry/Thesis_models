@@ -670,7 +670,7 @@ def regressor_assign_coeffs(c_table, weight = False, weight_log = False, obs_cho
         plt.show()
     return np.concatenate([np.array([model1.intercept_]),model1.coef_]), np.concatenate([np.array([model2.intercept_]),model2.coef_])
 
-def regressor_visu_model(c_table, alphas_coeff, betas_coeff, reg_name='test', cap_lims=(40,500), range_lims=(2000,18000), add_acs=None):
+def regressor_visu_model(c_table, alphas_coeff, betas_coeff, reg_name='test', cap_lims=(40,500), range_lims=(2000,18000), add_acs=None, visu_tech= True):
     y1 = c_table['alphas']
     y2 = c_table['betas']
     names_ac = c_table['Aircraft Type Name'].to_list()
@@ -681,74 +681,75 @@ def regressor_visu_model(c_table, alphas_coeff, betas_coeff, reg_name='test', ca
     u = 0
     cap_min, cap_max = cap_lims
     range_min, range_max = range_lims
-    for sqrt_range in np.linspace((range_min+0.5) ** (1 / p_d), (range_max+0.5) ** (1 / p_d), 19):
-        ranges = 50 * int(sqrt_range ** p_d / 50)
-        inputs = np.array([ranges * np.ones(500), np.linspace((cap_min+0.5) ** (1 / p_s), (cap_max+0.5) ** (1 / p_s), 500) ** p_s]).T
-        sample_x = np.concatenate((inputs, np.log(inputs), 1 / inputs), axis=1)
-        alphas_sample = alphas_coeff[0]+ (alphas_coeff[1:][:, None] * sample_x.T).sum(axis =0)
-        betas_sample = betas_coeff[0]+ (betas_coeff[1:][:, None] * sample_x.T).sum(axis =0)
-        if u % 2 == 0:
-            plt.plot(alphas_sample, betas_sample, color='b', linewidth=0.5, linestyle='--', alpha=1)
-        # else :
-        #   plt.plot(alphas_sample, betas_sample, color = 'b', linewidth = 0.5, linestyle = '--', alpha = 0.2)
-        u += 1
-    u = 0
-    for cap in np.linspace((cap_min+0.5) ** (1 / p_s), (cap_max+0.5) ** (1 / p_s), 19):
-        cap = 5 * int(cap ** p_s / 5)
-        inputs = np.array([np.linspace((range_min+0.5)**(1/p_d),(range_max+0.5)**(1/p_d),500)**p_d,cap*np.ones(500)]).T
-        sample_x = np.concatenate((inputs, np.log(inputs), 1 / inputs), axis=1)
-        alphas_sample = alphas_coeff[0] + alphas_coeff[1:] @ sample_x.T
-        betas_sample = betas_coeff[0] + betas_coeff[1:] @ sample_x.T
-        if u % 2 == 0:
-            plt.plot(alphas_sample, betas_sample, color='r', linewidth=0.5, linestyle='--', alpha=1)
-        # else :
-        #   plt.plot(alphas_sample, betas_sample, color = 'r', linewidth = 0.5, linestyle = '--', alpha = 0.2)
-        u += 1
-    ann1 = np.array(
-        [50 * np.trunc(np.linspace((range_min+0.5) ** (1 / p_d), (range_max+0.5)** (1 / p_d), 10) ** p_d / 50), cap_min * np.ones(10)]).T
-    ann2 = np.concatenate((ann1, np.log(ann1), 1 / ann1), axis=1)
-    alphas_sample = alphas_coeff[0] + alphas_coeff[1:] @ ann2.T
-    betas_sample = betas_coeff[0] + betas_coeff[1:] @ ann2.T
-    for i, label in enumerate(np.linspace((range_min+0.5) ** (1 / p_d), (range_max+0.5) ** (1 / p_d), 10) ** p_d):
-        plt.scatter(alphas_sample[i], betas_sample[i], color="darkblue", zorder=3, s=5, marker='s')
+    if visu_tech :
+        for sqrt_range in np.linspace((range_min+0.5) ** (1 / p_d), (range_max+0.5) ** (1 / p_d), 19):
+            ranges = 50 * int(sqrt_range ** p_d / 50)
+            inputs = np.array([ranges * np.ones(500), np.linspace((cap_min+0.5) ** (1 / p_s), (cap_max+0.5) ** (1 / p_s), 500) ** p_s]).T
+            sample_x = np.concatenate((inputs, np.log(inputs), 1 / inputs), axis=1)
+            alphas_sample = alphas_coeff[0]+ (alphas_coeff[1:][:, None] * sample_x.T).sum(axis =0)
+            betas_sample = betas_coeff[0]+ (betas_coeff[1:][:, None] * sample_x.T).sum(axis =0)
+            if u % 2 == 0:
+                plt.plot(alphas_sample, betas_sample, color='b', linewidth=0.5, linestyle='--', alpha=1)
+            # else :
+            #   plt.plot(alphas_sample, betas_sample, color = 'b', linewidth = 0.5, linestyle = '--', alpha = 0.2)
+            u += 1
+        u = 0
+        for cap in np.linspace((cap_min+0.5) ** (1 / p_s), (cap_max+0.5) ** (1 / p_s), 19):
+            cap = 5 * int(cap ** p_s / 5)
+            inputs = np.array([np.linspace((range_min+0.5)**(1/p_d),(range_max+0.5)**(1/p_d),500)**p_d,cap*np.ones(500)]).T
+            sample_x = np.concatenate((inputs, np.log(inputs), 1 / inputs), axis=1)
+            alphas_sample = alphas_coeff[0] + alphas_coeff[1:] @ sample_x.T
+            betas_sample = betas_coeff[0] + betas_coeff[1:] @ sample_x.T
+            if u % 2 == 0:
+                plt.plot(alphas_sample, betas_sample, color='r', linewidth=0.5, linestyle='--', alpha=1)
+            # else :
+            #   plt.plot(alphas_sample, betas_sample, color = 'r', linewidth = 0.5, linestyle = '--', alpha = 0.2)
+            u += 1
+        ann1 = np.array(
+            [50 * np.trunc(np.linspace((range_min+0.5) ** (1 / p_d), (range_max+0.5)** (1 / p_d), 10) ** p_d / 50), cap_min * np.ones(10)]).T
+        ann2 = np.concatenate((ann1, np.log(ann1), 1 / ann1), axis=1)
+        alphas_sample = alphas_coeff[0] + alphas_coeff[1:] @ ann2.T
+        betas_sample = betas_coeff[0] + betas_coeff[1:] @ ann2.T
+        for i, label in enumerate(np.linspace((range_min+0.5) ** (1 / p_d), (range_max+0.5) ** (1 / p_d), 10) ** p_d):
+            plt.scatter(alphas_sample[i], betas_sample[i], color="darkblue", zorder=3, s=5, marker='s')
+            plt.annotate(
+                str(50 * int(label / 50+0.5)),  # Le label à afficher
+                (alphas_sample[i], betas_sample[i]),  # Position (valeur réelle, prédiction)
+                textcoords="offset points",  # Décalage par rapport à la position
+                xytext=(-10, -12),  # Décalage en pixels (x, y)
+                fontsize=8,  # Taille de la police
+                color="darkblue"  # Couleur des annotations
+            )
+        ann3 = np.array([range_min*np.ones(10),5*np.trunc(np.linspace((cap_min+0.5)**(1/p_s),(cap_max+0.5)**(1/p_s),10)**p_s/5)]).T
+        ann4 = np.concatenate((ann3, np.log(ann3), 1 / ann3), axis=1)
+        alphas_sample = alphas_coeff[0] + alphas_coeff[1:] @ ann4.T
+        betas_sample = betas_coeff[0] + betas_coeff[1:] @ ann4.T
+        for i, label in enumerate(np.linspace((cap_min+0.5) ** (1 / p_s), (cap_max+0.5) ** (1 / p_s), 10) ** p_s):
+            plt.scatter(alphas_sample[i], betas_sample[i], color="darkred", zorder=3, s=5, marker='s')
+            plt.annotate(
+                str(5 * int(label / 5+0.5)),  # Le label à afficher
+                (alphas_sample[i], betas_sample[i]),  # Position (valeur réelle, prédiction)
+                textcoords="offset points",  # Décalage par rapport à la position
+                xytext=(-18, -3),  # Décalage en pixels (x, y)
+                fontsize=8,  # Taille de la police
+                color="darkred"  # Couleur des annotations
+            )
         plt.annotate(
-            str(50 * int(label / 50+0.5)),  # Le label à afficher
-            (alphas_sample[i], betas_sample[i]),  # Position (valeur réelle, prédiction)
+            'MAX RANGE (km)',  # Le label à afficher
+            (-0.01, -5.5),  # Position (valeur réelle, prédiction)
             textcoords="offset points",  # Décalage par rapport à la position
-            xytext=(-10, -12),  # Décalage en pixels (x, y)
-            fontsize=8,  # Taille de la police
+            xytext=(0, 0),  # Décalage en pixels (x, y)
+            fontsize=12,  # Taille de la police
             color="darkblue"  # Couleur des annotations
         )
-    ann3 = np.array([range_min*np.ones(10),5*np.trunc(np.linspace((cap_min+0.5)**(1/p_s),(cap_max+0.5)**(1/p_s),10)**p_s/5)]).T
-    ann4 = np.concatenate((ann3, np.log(ann3), 1 / ann3), axis=1)
-    alphas_sample = alphas_coeff[0] + alphas_coeff[1:] @ ann4.T
-    betas_sample = betas_coeff[0] + betas_coeff[1:] @ ann4.T
-    for i, label in enumerate(np.linspace((cap_min+0.5) ** (1 / p_s), (cap_max+0.5) ** (1 / p_s), 10) ** p_s):
-        plt.scatter(alphas_sample[i], betas_sample[i], color="darkred", zorder=3, s=5, marker='s')
         plt.annotate(
-            str(5 * int(label / 5+0.5)),  # Le label à afficher
-            (alphas_sample[i], betas_sample[i]),  # Position (valeur réelle, prédiction)
+            'AVG SEATS',  # Le label à afficher
+            (-0.015, -3.5),  # Position (valeur réelle, prédiction)
             textcoords="offset points",  # Décalage par rapport à la position
-            xytext=(-18, -3),  # Décalage en pixels (x, y)
-            fontsize=8,  # Taille de la police
+            xytext=(0, 0),  # Décalage en pixels (x, y)
+            fontsize=12,  # Taille de la police
             color="darkred"  # Couleur des annotations
         )
-    plt.annotate(
-        'MAX RANGE (km)',  # Le label à afficher
-        (-0.01, -5.5),  # Position (valeur réelle, prédiction)
-        textcoords="offset points",  # Décalage par rapport à la position
-        xytext=(0, 0),  # Décalage en pixels (x, y)
-        fontsize=12,  # Taille de la police
-        color="darkblue"  # Couleur des annotations
-    )
-    plt.annotate(
-        'AVG SEATS',  # Le label à afficher
-        (-0.015, -3.5),  # Position (valeur réelle, prédiction)
-        textcoords="offset points",  # Décalage par rapport à la position
-        xytext=(0, 0),  # Décalage en pixels (x, y)
-        fontsize=12,  # Taille de la police
-        color="darkred"  # Couleur des annotations
-    )
 
     n_ac = len(names_ac)
     n_colors = min(10,-int(np.floor(-n_ac/6)))
@@ -789,25 +790,25 @@ def regressor_visu_model(c_table, alphas_coeff, betas_coeff, reg_name='test', ca
 
     # Ajoute la première légende à l'axe
     plt.gca().add_artist(legend1)
+    if visu_tech :
+        # Crée les proxies pour la légende
+        blue_line = mlines.Line2D([], [], color='darkblue', linestyle=':', linewidth=1.5)
+        blue_square = mlines.Line2D([], [], color='darkblue', marker='s', linestyle='None', markersize=4)
 
-    # Crée les proxies pour la légende
-    blue_line = mlines.Line2D([], [], color='darkblue', linestyle=':', linewidth=1.5)
-    blue_square = mlines.Line2D([], [], color='darkblue', marker='s', linestyle='None', markersize=4)
+        red_line = mlines.Line2D([], [], color='darkred', linestyle=':', linewidth=1.5)
+        red_circle = mlines.Line2D([], [], color='darkred', marker='o', linestyle='None', markersize=4)
 
-    red_line = mlines.Line2D([], [], color='darkred', linestyle=':', linewidth=1.5)
-    red_circle = mlines.Line2D([], [], color='darkred', marker='o', linestyle='None', markersize=4)
-
-    legend2 = plt.legend(
-        handles=[(red_circle, red_line), (blue_square, blue_line)],
-        labels=['ISO avg seats', 'ISO max range'],
-        handler_map={tuple: HandlerTuple(ndivide=None)},  # affiche les deux côte à côte
-        framealpha=1, fontsize=11,
-        bbox_to_anchor=(1.01, -0.05),
-        ncols=2,
-        title='Assignment parameters predictor',
-        loc='lower left', title_fontsize = 13
-    )
-    plt.gca().add_artist(legend2)
+        legend2 = plt.legend(
+            handles=[(red_circle, red_line), (blue_square, blue_line)],
+            labels=['ISO avg seats', 'ISO max range'],
+            handler_map={tuple: HandlerTuple(ndivide=None)},  # affiche les deux côte à côte
+            framealpha=1, fontsize=11,
+            bbox_to_anchor=(1.01, -0.05),
+            ncols=2,
+            title='Assignment parameters predictor',
+            loc='lower left', title_fontsize = 13
+        )
+        plt.gca().add_artist(legend2)
     legend3 = None
     if add_handles:
         legend3 = plt.legend(
@@ -832,16 +833,20 @@ def regressor_visu_model(c_table, alphas_coeff, betas_coeff, reg_name='test', ca
     plt.ylim((-2, 3))
 
     # Collecte toutes les légendes pour les inclure dans la sauvegarde
-    extra_artists = [legend1, legend2]
-    if legend3 is not None:
-        extra_artists.append(legend3)
-
+    if visu_tech :
+        extra_artists = [legend1, legend2]
+        if legend3 is not None:
+            extra_artists.append(legend3)
+    else:
+        extra_artists = [legend1]
+        if legend3 is not None:
+            extra_artists.append(legend3)
     plt.savefig(
         'figures//estimators_figures//visu_regressor_' + reg_name + '.pdf',
         format='pdf',
         bbox_inches='tight',
         bbox_extra_artists=extra_artists
-    )
+        )
     plt.show()
 
 def assign_coeffs_pred(alphas_coeff, betas_coeff,seats_ac, range_ac):
