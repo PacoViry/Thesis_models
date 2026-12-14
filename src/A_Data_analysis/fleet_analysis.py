@@ -552,7 +552,7 @@ def visu_retirements_array(vol_obs, obs_names, period_duration, n_market,graph_n
     plt.show()
     return None
 
-def constraint_plot(traff_array, active_fleet_array, ranges_c, title ='test', years = [2024,2050], format = 'pdf', obs_choice= 'ASK'):
+def constraint_plot(traff_array, active_fleet_array, ranges_c, title ='test', years = [2024,2050], format = 'pdf', obs_choice= 'ASK', period_duration = 1):
     if obs_choice=='ASK':
         label = 'ASK'
     else: label = 'aircraft activity'
@@ -586,11 +586,14 @@ def constraint_plot(traff_array, active_fleet_array, ranges_c, title ='test', ye
     fig, ax = plt.subplots(figsize=(8, 5))
     plt.grid(axis='both', color='grey', linestyle='--')
     for t in range(N_p):
+        if t== 0 or t== N_p-1:
+            linewidth_c = 1
+        else: linewidth_c = 0.8*period_duration
         color = cmap(norm(years_array[t]))
         max_value =  traff_arrays[t, -1, 1]
-        ax.step(traff_arrays[t, :, 0], traff_arrays[t, :, 1]/max_value, linestyle ='--',where='pre', color=color, linewidth=0.8)
+        ax.step(traff_arrays[t, :, 0], traff_arrays[t, :, 1]/max_value, linestyle ='--',where='pre', color=color, linewidth=1)
         ax.step(np.concatenate([np.array([0]),ranges_c[sorted_indices2],np.array([ranges_c[sorted_indices2][-1]])]),
-                np.concatenate([np.array([1]),active_fleet_arrays[t][::-1]/max_value,np.array([0])]),where='pre', linestyle = '-', color=color, linewidth=0.8)
+                np.concatenate([np.array([1]),active_fleet_arrays[t][::-1]/max_value,np.array([0])]),where='pre', linestyle = '-', color=color, linewidth=linewidth_c)
     ax.set_xticks([0, 1000, 2000, 3000, 4000, 5000, 6000, 7000, 8000, 9000, 10000, 12000, 14000, 16000, 18000],
                   ['0', '1k', '2k', '3k', '4k', '5k', '6k', '7k', '8k', '9k', '10k', '12k', '14k', '16k', '18k'])
     ax.set_xlabel('Connection distance /Max. Range (km)', fontsize = 13)
